@@ -27,7 +27,7 @@ import {
 } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { cn } from '@/lib/utils'
+import { cn, toSearchParams } from '@/lib/utils'
 import { getFormSchema, type LoginFormValues } from './schema'
 import {
   Form,
@@ -47,7 +47,7 @@ import { rememberNavLayout } from '@/context/nav-layout-context'
 import { toast } from '@/hooks/use-toast'
 import { AxiosError } from 'axios'
 import { ToastAction } from '@/components/ui/toast'
-import { useNavigate } from '@tanstack/react-router'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { Button } from '@/components/button'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n'
@@ -132,8 +132,36 @@ export function UserAuthForm({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const { search } = useLocation();
+  const searchParams = toSearchParams(search);
+  const redirect = searchParams.get('redirect') || '/';
+  const localOnly = searchParams.get('local') === '1';
+  const ssoError = searchParams.get('sso_error');
 
-  const { isPro, ssoEnabled, ldapEnabled } = useEdition()
+  const { isPro, ssoEnabled, ldapEnabled, oidcEnabled, oidcAutoRedirect } = useEdition()
+  // Fork OIDC (community SSO): same /api/auth/oidc/login endpoint as upstream
+  // Pro, plus redirect_to so the user lands where they started.
+  const oidcLoginUrl = resolveApiUrl(
+    '/api/auth/oidc/login' +
+      (redirect !== '/' ? `?redirect_to=${encodeURIComponent(redirect)}` : ''),
+  )
+
+  // The fork callback redirects back with ?sso_error=<message>.
+  useEffect(() => {
+    if (ssoError) {
+      toast({
+        variant: 'destructive',
+        title: t('auth.loginFailed'),
+        description: ssoError,
+      })
+    }
+  }, [ssoError, t])
+
+  useEffect(() => {
+    if (oidcEnabled && oidcAutoRedirect && !localOnly && !ssoError) {
+      window.location.href = oidcLoginUrl
+    }
+  }, [oidcEnabled, oidcAutoRedirect, localOnly, ssoError, oidcLoginUrl])
 
   // Ask whether the configured provider is actually reachable. A down IdP
   // used to be visible only in the server log: the page offered the button
@@ -142,7 +170,7 @@ export function UserAuthForm({
   const { data: ssoStatus } = useQuery({
     queryKey: ['sso-status'],
     queryFn: get_sso_status,
-    enabled: ssoEnabled,
+    enabled: ssoEnabled && !oidcEnabled,
     staleTime: 30_000,
     retry: 0,
   })
@@ -385,7 +413,7 @@ export function UserAuthForm({
                 {t('auth.login')}
               </Button>
 
-              {isPro && (
+              {(isPro || oidcEnabled) && (
                 <>
                   <Button
                     variant='outline'
@@ -407,7 +435,7 @@ export function UserAuthForm({
                           title: t('auth.ssoUnavailable'),
                         })
                       } else {
-                        window.location.href = resolveApiUrl('/api/auth/oidc/login')
+                        window.location.href = oidcLoginUrl
                       }
                     }}
                   >
