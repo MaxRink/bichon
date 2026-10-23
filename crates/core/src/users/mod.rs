@@ -1333,6 +1333,7 @@ fn stored_password_matches(stored: &str, candidate: &str) -> bool {
 mod tests {
     use super::*;
     use crate::after_n_days_timestamp;
+    use std::sync::LazyLock;
 
     const NOW: i64 = 1_700_000_000_000;
 
