@@ -13,7 +13,7 @@ the homelab Bichon instance. Upstream closed the third-party OIDC PR
 - Backups of replaced `main` lines: tag `archive/main-pre-<release>-<yyyymmdd>`.
 - Topic branches (`codex/*`, `claude/*`, `forward-port/*`) are history only.
 
-## Fork patches (on top of 2.4.4, forwarded 2026-11-24)
+## Fork patches (on top of 2.4.6, forwarded 2026-12-02)
 
 1. `feat(oidc)`: OpenID Connect SSO (ported from rustmailer/bichon#328), JWKS
    verification of RS/PS/ES/EdDSA ID tokens, PKCE + nonce. Since 2.4.x
@@ -24,7 +24,9 @@ the homelab Bichon instance. Upstream closed the third-party OIDC PR
 2. `fix(oidc)`: bind the verified admin to the existing local account
 3. `security`: exact OIDC subject required for the native admin link
 4. refuse ambiguous OIDC email linking
-5. + 6. default admin password reminder compatibility with 2.2
+5. (dropped in the 2.4.6 forward: upstream 2.4.6 ships `DEFAULT_ADMIN_PASSWORD`
+   and `default_admin_password_active()` with its forced first-login change)
+6. only the `LazyLock` import for the OIDC test lock remains
 7. style fix
 8. this file
 9. `fix(oidc)`: restore the `email_verified` gate (lost in a 2026-10-16
