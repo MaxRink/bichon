@@ -1,0 +1,51 @@
+# MaxRink/bichon fork
+
+This fork exists for one reason: native OpenID Connect login (Authelia) for
+the homelab Bichon instance. Upstream closed the third-party OIDC PR
+(rustmailer/bichon#328), so the patches stay here.
+
+## Branch scheme
+
+- `main` = latest upstream **release tag** + the fork patches, as a linear
+  series on top of the tag. It is force-pushed on every forward; never merge
+  upstream into it.
+- `upstream` remote = https://github.com/rustmailer/bichon (tags `X.Y.Z`).
+- Backups of replaced `main` lines: tag `archive/main-pre-<release>-<yyyymmdd>`.
+- Topic branches (`codex/*`, `claude/*`, `forward-port/*`) are history only.
+
+## Fork patches (on top of 2.4.6, forwarded 2026-12-02)
+
+1. `feat(oidc)`: OpenID Connect SSO (ported from rustmailer/bichon#328), JWKS
+   verification of RS/PS/ES/EdDSA ID tokens, PKCE + nonce. Since 2.4.x
+   upstream ships its own SSO web UI for the licensed Pro edition only (no
+   OSS backend); the login form keeps upstream's code and adds the fork
+   flags (`oidc_enabled`, auto-redirect, `?local=1`, `?sso_error=`,
+   `redirect_to`) and skips the Pro-only `/api/auth/oidc/status` probe.
+2. `fix(oidc)`: bind the verified admin to the existing local account
+3. `security`: exact OIDC subject required for the native admin link
+4. refuse ambiguous OIDC email linking
+5. (dropped in the 2.4.6 forward: upstream 2.4.6 ships `DEFAULT_ADMIN_PASSWORD`
+   and `default_admin_password_active()` with its forced first-login change)
+6. only the `LazyLock` import for the OIDC test lock remains
+7. style fix
+8. this file
+9. `fix(oidc)`: restore the `email_verified` gate (lost in a 2026-10-16
+   cherry-pick; the bichon-server tests did not compile without it)
+10. `build(deps)`: mail-send without the unused `dkim` feature (drops
+    zip 8.6), zip 9 for exports, web runtime lockfile refresh
+
+## Upstream sync (forward to a new release)
+
+```sh
+git fetch upstream --tags
+git tag archive/main-pre-<NEW>-$(date +%Y%m%d) main
+git rebase --onto <NEW> <OLD> main      # e.g. --onto 2.3.0 2.2.0
+cargo test -p bichon-core users::tests::oidc_ --lib
+cargo test -p bichon-core --lib account
+cargo test -p bichon-server --lib          # includes the OIDC email gate
+(cd web && pnpm install --frozen-lockfile && pnpm run build)
+git push --force-with-lease origin main archive/main-pre-<NEW>-<yyyymmdd>
+```
+
+Then build and deploy per truenas-homelab-ops `docs/apps/bichon/README.md`
+(source tarball from `git archive`, image `local/bichon:<ver>-oidc-<sha>-amd64`).
