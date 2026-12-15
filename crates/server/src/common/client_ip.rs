@@ -462,10 +462,9 @@ mod tests {
 
         crate::tests::setup().await;
 
-        // A peer no other test uses, so the process-wide limiter starts empty
-        // for this key. The peer is not a trusted proxy (trust is empty in
-        // tests), so the eleven different X-Forwarded-For values must not
-        // create fresh buckets.
+        // The peer is not trusted and starts with a fresh bucket. Changing
+        // the forwarding header must not reset its 20-attempt login burst.
+        const LOGIN_BURST: usize = 20;
         let peer: SocketAddr = "203.0.113.88:40000".parse().unwrap();
         let payload = serde_json::json!({
             "username": "spoof-probe",
@@ -474,7 +473,7 @@ mod tests {
         let body = serde_json::to_vec(&payload).unwrap();
 
         let mut statuses = Vec::new();
-        for attempt in 0..11 {
+        for attempt in 0..=LOGIN_BURST {
             let (http_parts, _) = poem::http::Request::builder()
                 .method(Method::POST)
                 .uri(Uri::from_static("/api/login"))
@@ -496,12 +495,12 @@ mod tests {
         }
 
         assert!(
-            statuses[..10].iter().all(|status| *status != 429),
+            statuses[..LOGIN_BURST].iter().all(|status| *status != 429),
             "the limiter must count against the peer, not the spoofed header: {statuses:?}"
         );
         assert_eq!(
-            statuses[10], 429,
-            "the eleventh attempt must be rate-limited despite a fresh spoofed header each time: {statuses:?}"
+            statuses[LOGIN_BURST], 429,
+            "the first attempt past the burst must be rate-limited: {statuses:?}"
         );
     }
 }

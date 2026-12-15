@@ -28,6 +28,7 @@ use crate::rest::public::login::login;
 use crate::rest::public::logout::logout;
 use crate::rest::public::mfa::mfa_verify;
 use crate::rest::public::password::change_password;
+use crate::rest::public::oidc::{oidc_callback, oidc_handoff, oidc_login};
 use crate::rest::public::status::get_status;
 use bichon_core::common::signal::SIGNAL_MANAGER;
 use bichon_core::error::code::ErrorCode;
@@ -105,6 +106,9 @@ pub fn build_routes() -> impl Endpoint {
         .nest("/api/status", get(get_status))
         .nest("/api/login", post(login))
         .nest("/api/auth/logout", post(logout))
+        .nest("/api/auth/oidc/login", get(oidc_login))
+        .nest("/api/auth/oidc/callback", get(oidc_callback))
+        .nest("/api/auth/oidc/handoff", post(oidc_handoff))
         .nest("/api/auth/mfa/verify", post(mfa_verify))
         .nest("/api/auth/password/change", post(change_password))
         .at(

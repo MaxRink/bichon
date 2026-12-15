@@ -20,6 +20,7 @@ use crate::account::migration::AccountModel;
 use crate::common::periodic::TaskHandle;
 use crate::context::BichonTask;
 use crate::oauth2::{refresh::OAuth2RefreshTask, task::OAuth2CleanTask};
+use crate::oidc::task::OidcCleanTask;
 use crate::store::tantivy::dedup::DedupTask;
 
 pub struct PeriodicTasks {
@@ -31,6 +32,7 @@ impl PeriodicTasks {
         let mut tasks = Vec::new();
         tasks.push(OAuth2CleanTask::start());
         tasks.push(OAuth2RefreshTask::start());
+        tasks.push(OidcCleanTask::start());
         tasks.push(DedupTask::start());
         tasks.push(crate::archive::imap::cleanup::scheduler::start_scheduler());
         // One-shot, off the boot path: finish account deletions a previous
