@@ -2,10 +2,14 @@
 name = "bichon-server"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [features]
 default = ["embed-web"]
 embed-web = ["dep:rust-embed"]
+# Desktop build: the WebUI reads `desktop: true` from /api/v1/features and
+# hides server/multi-user surfaces. Off for every server release.
+desktop = []
 
 
 [dependencies]
@@ -34,15 +38,22 @@ tokio.workspace = true
 futures.workspace = true
 http.workspace = true
 urlencoding.workspace = true
-sysinfo.workspace = true
 base64.workspace = true
 uuid.workspace = true
 sha2 = "0.10"
-zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
+# deflate-only keeps the
+# feature set identical so the lock does not move.
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # jemalloc returns freed memory to the OS; glibc malloc and mimalloc keep RSS
 # near its import/sync peak (#459). jemalloc does not build on MSVC, so Windows
 # keeps mimalloc.
+#
+# aarch64 Linux release builds MUST set JEMALLOC_SYS_WITH_LG_PAGE=14 (log2 of
+# a 16 KiB page). jemalloc then also runs on 4K aarch64 kernels, but a 4K
+# build aborts on 16K kernels such as Raspberry Pi OS. x86_64 keeps the 4K
+# default. The release workflow passes the variable into the `cross` build
+# container with CROSS_CONTAINER_OPTS.
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
 tikv-jemallocator = { version = "0.6", features = ["background_threads"] }
 

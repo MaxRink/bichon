@@ -35,7 +35,7 @@ const SEARCH_FIELDS: SearchField[] = ["text", "subject", "attachment_name", "fro
 
 export function TextSearchInput() {
     const { t } = useTranslation()
-    const { isPro } = useEdition()
+    const { isPro, isDesktop } = useEdition()
     const { filter, setFilter } = useAttachmentContext()
 
     const [value, setValue] = useState("")
@@ -141,13 +141,16 @@ export function TextSearchInput() {
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="min-w-[240px]">
-                        <SelectItem value="text" className="font-medium cursor-pointer text-xs">
-                            {t("search_input.all")}
-                            <p className="text-[11px] text-muted-foreground/60 leading-relaxed">
-                                {isPro
+                        <SelectItem
+                            value="text"
+                            className="font-medium cursor-pointer text-xs"
+                            description={
+                                (isPro || isDesktop)
                                     ? t("attachment.all_fields_desc_pro", "Matches attachment name, content, subject, and sender")
-                                    : t("attachment.all_fields_desc")}
-                            </p>
+                                    : t("attachment.all_fields_desc")
+                            }
+                        >
+                            {t("search_input.all")}
                         </SelectItem>
                         <SelectItem value="subject" className="cursor-pointer text-xs">
                             {t("search_input.subject")}

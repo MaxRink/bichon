@@ -49,7 +49,9 @@ import {
   type RuntimeSettingsUpdate,
 } from "@/api/system/api"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { Navigate } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+import { useEdition } from "@/hooks/use-edition"
 import { useToast } from "@/hooks/use-toast"
 import { runtimeSettingsSchema } from "@/features/settings/configurations/schema"
 
@@ -244,7 +246,7 @@ function RuntimeSettingsCard() {
     imapCa: !invalidFields.has("imap_ca_path"),
   }
   const fieldClass = (ok: boolean, extra = "") =>
-    `h-8 w-28 text-right ${ok ? "" : "border-destructive focus-visible:ring-destructive"} ${extra}`.trim()
+    `h-8 w-28 text-right text-xs md:text-xs ${ok ? "" : "border-destructive focus-visible:ring-destructive"} ${extra}`.trim()
 
   const applyResult = async (
     result: Awaited<ReturnType<typeof update_runtime_settings>>,
@@ -347,7 +349,7 @@ function RuntimeSettingsCard() {
               patch({ smtp_encryption: value as RuntimeSettings["smtp_encryption"] })
             }
           >
-            <SelectTrigger className="h-8 w-32">
+            <SelectTrigger className="h-8 w-32 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -498,7 +500,7 @@ function RuntimeSettingsCard() {
         <Input
           disabled={locked.has("trusted_proxies")}
           aria-invalid={!valid.proxies}
-          className={`mt-1.5 h-8 ${
+          className={`mt-1.5 h-8 text-xs md:text-xs ${
             valid.proxies ? "" : "border-destructive focus-visible:ring-destructive"
           }`.trim()}
           placeholder="127.0.0.1, 10.0.0.0/8"
@@ -529,7 +531,7 @@ function RuntimeSettingsCard() {
         </div>
         <Input
           aria-invalid={!valid.imapCa}
-          className={`mt-1.5 h-8 font-mono text-xs ${
+          className={`mt-1.5 h-8 font-mono text-xs md:text-xs ${
             valid.imapCa ? "" : "border-destructive focus-visible:ring-destructive"
           }`.trim()}
           placeholder="/etc/bichon/ca.d or /etc/bichon/corp-ca.pem"
@@ -577,10 +579,16 @@ function RuntimeSettingsCard() {
 
 export default function ServerConfigurationsPage() {
   const { t } = useTranslation()
+  const { isDesktop } = useEdition()
   const { data, isLoading, isError } = useQuery({
     queryKey: ["system-configurations"],
     queryFn: get_system_configurations,
   })
+
+  // Server/operator configuration: not exposed in the single-user desktop app.
+  if (isDesktop) {
+    return <Navigate to='/settings/appearance' replace />
+  }
 
   if (isError || (!isLoading && !data)) {
     return (

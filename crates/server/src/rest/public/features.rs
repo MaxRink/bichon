@@ -31,6 +31,14 @@ struct FeaturesResponse {
     sso_enabled: bool,
     ldap_enabled: bool,
     siem_enabled: bool,
+    /// True only in the embedded desktop build (Cargo feature `desktop`).
+    /// Omitted when false so the regular server's response is unchanged.
+    #[serde(skip_serializing_if = "is_false")]
+    desktop: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 #[handler]
@@ -59,5 +67,6 @@ pub async fn get_features() -> impl IntoResponse {
         sso_enabled: oidc_enabled,
         ldap_enabled: false,
         siem_enabled: false,
+        desktop: cfg!(feature = "desktop"),
     })
 }

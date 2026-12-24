@@ -347,6 +347,7 @@ function RunForm({
     value: String(a.id),
     label: a.email,
   }))
+  const noAccounts = accounts !== undefined && accounts.length === 0
 
   const handleStart = async () => {
     setStarting(true)
@@ -359,9 +360,14 @@ function RunForm({
       onStarted(res.run_id)
       queryClient.invalidateQueries({ queryKey: ['integrity-active'] })
       queryClient.invalidateQueries({ queryKey: ['integrity-jobs'] })
-    } catch {
+    } catch (error) {
+      const err = error as {
+        response?: { data?: { message?: string } }
+        message?: string
+      }
       toast({
         title: t('integrity.runStartFailed', 'Failed to start integrity check'),
+        description: err?.response?.data?.message || err?.message,
         variant: 'destructive',
       })
     } finally {
@@ -420,17 +426,25 @@ function RunForm({
         </div>
         <div className='flex items-center justify-between'>
           <span className='text-xs text-muted-foreground'>
-            {accountIds.length === 0
-              ? t('integrity.scopeAllAccounts', 'Scope: all accounts')
-              : t(
-                  'integrity.scopeSelectedAccounts',
-                  'Scope: {count} selected account(s)',
-                  {
-                    count: accountIds.length,
-                  }
-                )}
+            {noAccounts
+              ? t(
+                  'integrity.noAccountsConfigured',
+                  'No accounts are configured yet. Add an account before running an integrity check.'
+                )
+              : accountIds.length === 0
+                ? t('integrity.scopeAllAccounts', 'Scope: all accounts')
+                : t(
+                    'integrity.scopeSelectedAccounts',
+                    'Scope: {count} selected account(s)',
+                    {
+                      count: accountIds.length,
+                    }
+                  )}
           </span>
-          <Button onClick={() => setConfirmOpen(true)} disabled={starting}>
+          <Button
+            onClick={() => setConfirmOpen(true)}
+            disabled={starting || noAccounts}
+          >
             <Play className='mr-1 h-4 w-4' />
             {starting
               ? t('integrity.starting', 'Starting…')
@@ -631,7 +645,7 @@ function Report({ runId, onClose }: { runId: string; onClose?: () => void }) {
             </Stat>
           </div>
           {report.message && (
-            <div className='shrink-0 rounded border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive'>
+            <div className='shrink-0 rounded-sm border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive'>
               {report.message}
             </div>
           )}
@@ -826,7 +840,7 @@ function FailuresTable({
         {t('integrity.failures', 'Failures')} ({report.failed.toLocaleString()})
       </h4>
       {report.failure_storage === 'file' && (
-        <div className='flex items-start gap-2 rounded border bg-muted/50 p-3 text-xs text-muted-foreground'>
+        <div className='flex items-start gap-2 rounded-sm border bg-muted/50 p-3 text-xs text-muted-foreground'>
           <Download className='mt-0.5 h-4 w-4 shrink-0' />
           <span>
             {t(
@@ -841,7 +855,7 @@ function FailuresTable({
         </div>
       )}
       {report.failure_storage === 'truncated' && (
-        <div className='flex items-start gap-2 rounded border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive'>
+        <div className='flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive'>
           <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
           <span>
             {t(
@@ -856,7 +870,7 @@ function FailuresTable({
         </div>
       )}
       {failures.total === 0 ? (
-        <div className='flex items-center gap-2 rounded border p-4 text-xs text-muted-foreground'>
+        <div className='flex items-center gap-2 rounded-sm border p-4 text-xs text-muted-foreground'>
           <CheckCircle2 className='h-4 w-4 text-green-600' />
           {t('integrity.noFailures', 'No failures found.')}
         </div>
@@ -978,7 +992,7 @@ function FailuresTable({
 }
 export default function IntegrityPage() {
   const { t } = useTranslation()
-  const { isPro } = useEdition()
+  const { isPro, isDesktop } = useEdition()
   const { require_any_permission } = useCurrentUser()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(
@@ -989,7 +1003,7 @@ export default function IntegrityPage() {
   // Read access includes compliance officers (`compliance:audit`,
   // separation of duties); starting/canceling runs stays manage-only.
   const canView =
-    isPro &&
+    (isPro || isDesktop) &&
     require_any_permission([
       'system:root',
       'account:manage:all',
@@ -997,7 +1011,7 @@ export default function IntegrityPage() {
       'compliance:audit',
     ])
   const canManage =
-    isPro &&
+    (isPro || isDesktop) &&
     require_any_permission([
       'system:root',
       'account:manage:all',

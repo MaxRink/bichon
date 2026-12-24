@@ -125,9 +125,12 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         <DataTableColumnHeader className="justify-center" column={column} title={t('accounts.enabled')} />
       ),
       cell: EnableAction,
-      // The toggle is tiny; the column only needs room for its sort header.
-      meta: { className: 'text-center', weight: 0.55 },
+      // A toggle column does not need sorting, and dropping the caret lets the
+      // "Enabled" title fit. At the old 0.55 weight the header was clipped to
+      // an empty cell even though the title was present.
+      meta: { className: 'text-center', weight: 0.7 },
       enableHiding: false,
+      enableSorting: false,
     },
     {
       id: 'auth_type',
@@ -186,7 +189,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         <DataTableColumnHeader column={column} title={t('accounts.state')} />
       ),
       cell: RunningStateCellAction,
-      meta: { className: 'text-center', weight: 1.0 },
+      meta: { className: 'text-center', weight: 1.2 },
       enableHiding: false,
     },
     {
