@@ -13,7 +13,7 @@ the homelab Bichon instance. Upstream closed the third-party OIDC PR
 - Backups of replaced `main` lines: tag `archive/main-pre-<release>-<yyyymmdd>`.
 - Topic branches (`codex/*`, `claude/*`, `forward-port/*`) are history only.
 
-## Fork patches (on top of 2.4.9, forwarded 2026-12-15)
+## Fork patches (on top of 2.4.10, forwarded 2026-12-25)
 
 1. `feat(oidc)`: OpenID Connect SSO (ported from rustmailer/bichon#328), JWKS
    verification of RS/PS/ES/EdDSA ID tokens, PKCE + nonce. Since 2.4.x
@@ -34,9 +34,14 @@ the homelab Bichon instance. Upstream closed the third-party OIDC PR
 10. `build(deps)`: mail-send without the unused `dkim` feature (drops
     zip 8.6), zip 9 for exports, web runtime lockfile refresh
 
-The 2.4.9 forward keeps both the upstream `check_updates` field and the
-fork's native OIDC flags. The server test for login throttling uses the
-upstream 20-attempt burst; no production rate limit was changed.
+The 2.4.9 and 2.4.10 forwards keep both the upstream `check_updates` field
+and the fork's native OIDC flags. The server test for login throttling uses
+the upstream 20-attempt burst; no production rate limit was changed. The
+2.4.10 forward is the tested `forward-port/2.4.10-oidc` tree (upstream main
+through d840a62 = 2.4.10 + post-release fixes, plus the fork patches); main
+was moved to it on 2026-12-25 and the previous line is archived as
+`archive/main-pre-2.4.10-20261225` (bd1bfef2). Core 915 passed / 4 ignored
+and server 135 passed; OIDC security tests also run in CI.
 
 ## Upstream sync (forward to a new release)
 
