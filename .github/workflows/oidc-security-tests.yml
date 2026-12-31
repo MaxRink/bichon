@@ -7,6 +7,7 @@ on:
       - crates/core/src/settings/cli.rs
       - crates/server/src/rest/public/oidc.rs
       - .github/workflows/oidc-security-tests.yml
+      - Cargo.toml
 
 permissions:
   contents: read
