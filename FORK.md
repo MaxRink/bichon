@@ -13,7 +13,7 @@ the homelab Bichon instance. Upstream closed the third-party OIDC PR
 - Backups of replaced `main` lines: tag `archive/main-pre-<release>-<yyyymmdd>`.
 - Topic branches (`codex/*`, `claude/*`, `forward-port/*`) are history only.
 
-## Fork patches (on top of 2.4.10, forwarded 2026-12-25)
+## Fork patches (on top of 2.5.0, forwarded 2026-12-31)
 
 1. `feat(oidc)`: OpenID Connect SSO (ported from rustmailer/bichon#328), JWKS
    verification of RS/PS/ES/EdDSA ID tokens, PKCE + nonce. Since 2.4.x
@@ -42,6 +42,15 @@ through d840a62 = 2.4.10 + post-release fixes, plus the fork patches); main
 was moved to it on 2026-12-25 and the previous line is archived as
 `archive/main-pre-2.4.10-20261225` (bd1bfef2). Core 915 passed / 4 ignored
 and server 135 passed; OIDC security tests also run in CI.
+
+The 2.5.0 forward (`forward-port/2.5.0-oidc`) merges the upstream tag 2.5.0
+into `main`. The only conflict was the `EditionInfo` type in
+`web/src/hooks/use-edition.ts` (both sides added optional fields, both kept);
+every fork patch is unchanged and none became obsolete: the 2.5.0 "SSO custom
+CA" change is web UI for the licensed edition plus a shared TLS helper, still
+without an OSS OIDC backend. Upstream's build no longer calls git or pnpm from
+`crates/server/build.rs`: build `web/dist` first and pass `GIT_HASH`.
+Index and database formats are unchanged from 2.4.10.
 
 ## Upstream sync (forward to a new release)
 
